@@ -653,11 +653,23 @@ export function computeStylometricMetrics(rusText: string, engText = ''): Stylom
 
   paragraphs.forEach((p, idx) => {
     const trimmed = p.trim();
-    const withoutLeadDash = trimmed.replace(/^—\s+/, '');
-    const matches = withoutLeadDash.match(/\s[—–]\s/g) || [];
-    // If dialogue line has 1 attribution dash ("— Привет, — сказал он."), exempt the first dash
     const isDialogue = /^—\s+/.test(trimmed);
-    internalDashes += isDialogue ? Math.max(0, matches.length - 1) : matches.length;
+    let dashScanText = trimmed.replace(/^—\s+/, '');
+    // Exempt valid Russian thought/quote attribution dashes: «Попался», — подумал он. / «Попался!» — подумал он.
+    dashScanText = dashScanText.replace(/»[,?!.]?\s+[—–]\s+/g, '» ');
+    if (isDialogue) {
+      // Exempt standard Russian split-dialogue attribution & resumption dashes preceded by punctuation:
+      // "— Привет, — сказал он. — Как дела?" (preserves detection of unpunctuated AI dashes inside speech)
+      const beforeStrip = dashScanText;
+      dashScanText = dashScanText.replace(/(?:[,.?!]|…|\.\.\.)\s+[—–]\s+/g, ' ');
+      const remaining = dashScanText.match(/\s[—–]\s/g) || [];
+      // If no punctuated attribution dash was found on a dialogue line, still exempt at most 1 attribution dash
+      internalDashes +=
+        dashScanText === beforeStrip ? Math.max(0, remaining.length - 1) : remaining.length;
+    } else {
+      const matches = dashScanText.match(/\s[—–]\s/g) || [];
+      internalDashes += matches.length;
+    }
 
     const pWords = (trimmed.toLowerCase().match(/[а-яё]+(?:-[а-яё]+)*/gi) || []).filter(
       (w) => w.length >= 2

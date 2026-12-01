@@ -897,3 +897,56 @@ test('Hostile Auto-Canon, 5-Invariant Stylist Rollback, Malformed Stdio MCP, Job
   }
 });
 
+test('Rulate Quality Polish: INTERNAL_DASH_CAP exempts split-dialogue & thought dashes, and QA linter catches Pass 1 calques & bureaucratic nominalizations', async () => {
+  const { computeStylometricMetrics } = await import('./delta-diting.ts');
+  const { runQaLinter, autoRepairRussianText } = await import('./qa-linter.ts');
+
+  // 1. Clean dialogue-heavy scene with split-dialogue and thought-attribution dashes must yield 0 internal narrative dashes
+  const dialogueRichScene = [
+    '— Ты всерьёз думаешь, что за 15 духовных камней я очищу этот меч? — криво ухмыльнулся лавочник, покачав головой. — Парень, ты совсем страх потерял.',
+    '— Не хотите? Как хотите, — бросил Линь Сюань, шагнув к двери. — Отнесу камни ученикам старейшины Чжао.',
+    '«Попался на крючок», — подумал Линь Сюань и убрал руку со стола.',
+    'За окном грянул грохот. Посуда посыпалась с полок.',
+  ].join('\n\n');
+  const stylo = computeStylometricMetrics(dialogueRichScene);
+  assert.equal(
+    stylo.internalDashPer100Words,
+    0,
+    `Split dialogue and thought attribution dashes must not count as AI narrative dashes (got ${stylo.internalDashPer100Words}%)`
+  );
+
+  // 2. Raw Pass 1 draft full of calques and bureaucratic nominalizations must be caught by runQaLinter and cleaned by autoRepairRussianText
+  const rawCalqueDraft = [
+    '— Ты считаешь, что я проведу для тебя очистку меча? — сказал он с горькой улыбкой, покачивая своей головой. — Ты не знаешь высоту неба и толщину земли.',
+    'Линь Сюань в своём сердце холодно фыркнул. Он произвёл осмотр клинка ещё три дня назад.',
+    'В данный момент времени его рука осуществила резкое движение, и он убрал свою руку со стола, заставив чашку начать процесс падения.',
+  ].join('\n\n');
+
+  const report = runQaLinter('', rawCalqueDraft, INITIAL_NOVELS[0].glossary, {
+    glossaryMeta: INITIAL_NOVELS[0].glossaryMeta,
+    enabledRuleIds: INITIAL_NOVELS[0].enabledRuleIds,
+  });
+  assert.equal(report.passed, false, 'Calque-heavy Pass 1 draft must not score 100/100');
+  assert.ok(
+    report.issues.some((i) => i.ruleId === 'MACHINE_CALQUES'),
+    'Must flag uncovered Pass 1 calques'
+  );
+  assert.ok(
+    report.issues.some((i) => i.ruleId === 'NOMINALIZATION_AND_INANIMATE_SUBJECT'),
+    'Must flag bureaucratic nominalizations (проведу очистку, произвёл осмотр, осуществила резкое движение, начать процесс падения)'
+  );
+
+  const repaired = autoRepairRussianText(rawCalqueDraft, {
+    glossary: INITIAL_NOVELS[0].glossary,
+    glossaryMeta: INITIAL_NOVELS[0].glossaryMeta,
+    enabledRuleIds: INITIAL_NOVELS[0].enabledRuleIds,
+  });
+  assert.ok(repaired.repairedText.includes('криво усмехнувшись'));
+  assert.ok(repaired.repairedText.includes('про себя'));
+  assert.ok(repaired.repairedText.includes('покачивая головой'));
+  assert.ok(repaired.repairedText.includes('убрал руку'));
+  assert.ok(repaired.repairedText.includes('В этот миг'));
+  assert.ok(repaired.repairedText.includes('совсем не знаешь своего места'));
+});
+
+
