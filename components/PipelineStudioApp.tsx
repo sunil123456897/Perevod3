@@ -107,6 +107,7 @@ import {
   type ColabPingState,
 } from './studio/StudioModals';
 import { CommandPaletteModal } from './studio/CommandPaletteModal';
+import { ProjectFolderDashboard } from './studio/ProjectFolderDashboard';
 
 const TranslationAnalyticsChart = dynamic(() => import('./TranslationAnalyticsChart'), {
   ssr: false,
@@ -186,7 +187,7 @@ export default function PipelineStudioApp() {
   const [newNovelRusTitle, setNewNovelRusTitle] = useState('');
   const [newNovelGenre, setNewNovelGenre] = useState<GenrePreset>('xianxia');
 
-  // AI Studio Cloud / Antigravity CLI / Colab L4 Provider Configuration
+  // Antigravity Subscription (default) / AI Studio Cloud / Colab L4 Provider Configuration
   const [llmConfig, setLlmConfig] = useState<LlmProviderConfig>(() => {
     if (typeof window !== 'undefined') {
       try {
@@ -199,10 +200,42 @@ export default function PipelineStudioApp() {
           ) {
             return DEFAULT_LLM_PROVIDER_CONFIG;
           }
+          if (parsed.provider === 'antigravity_agent') {
+            const isActiveAgySlug = (val?: string) =>
+              Boolean(
+                val &&
+                  /^(?:gemini-4-(?:hydrogen|neon|carbon)|claude-(?:sonnet-5-5|fable-5-2|opus-5-5))-/i.test(
+                    val
+                  )
+              );
+            const pickActiveAgySlug = (val: string | undefined, fallback: string): string =>
+              isActiveAgySlug(val) && val ? val : fallback;
+            return {
+              ...DEFAULT_LLM_PROVIDER_CONFIG,
+              ...parsed,
+              scoutModelId: pickActiveAgySlug(
+                parsed.scoutModelId,
+                DEFAULT_LLM_PROVIDER_CONFIG.scoutModelId || 'gemini-4-hydrogen-low'
+              ),
+              modelId: pickActiveAgySlug(parsed.modelId, DEFAULT_LLM_PROVIDER_CONFIG.modelId),
+              criticModelId: pickActiveAgySlug(
+                parsed.criticModelId,
+                DEFAULT_LLM_PROVIDER_CONFIG.criticModelId || 'gemini-4-neon-high'
+              ),
+              stylistModelId: pickActiveAgySlug(
+                parsed.stylistModelId,
+                DEFAULT_LLM_PROVIDER_CONFIG.stylistModelId || 'gemini-4-neon-high'
+              ),
+              repairModelId: pickActiveAgySlug(
+                parsed.repairModelId,
+                DEFAULT_LLM_PROVIDER_CONFIG.repairModelId || 'gemini-4-hydrogen-high'
+              ),
+            };
+          }
           const stylistDefault =
             parsed.provider === 'colab_ollama'
-              ? parsed.criticModelId || parsed.modelId || DEFAULT_LLM_PROVIDER_CONFIG.stylistModelId
-              : DEFAULT_LLM_PROVIDER_CONFIG.stylistModelId;
+              ? parsed.criticModelId || parsed.modelId || 'gemma4:26b-a4b'
+              : 'gemini-3.8-flash';
           return {
             ...DEFAULT_LLM_PROVIDER_CONFIG,
             ...parsed,
@@ -1729,9 +1762,11 @@ export default function PipelineStudioApp() {
   }
 
   const engineStatusLabel =
-    llmConfig.provider === 'colab_ollama'
-      ? `Colab L4 · ${llmConfig.modelId}`
-      : `AI Studio · ${llmConfig.modelId || 'gemini-4-hydrogen'}`;
+    llmConfig.provider === 'antigravity_agent'
+      ? `Antigravity · ${(llmConfig.modelId || 'gemini-4-hydrogen-high').replace(/^gemini-4-/, '')}`
+      : llmConfig.provider === 'colab_ollama'
+        ? `Colab L4 · ${llmConfig.modelId}`
+        : `AI Studio · ${llmConfig.modelId || 'gemini-4-hydrogen'}`;
 
   return (
     <div className="min-h-[100dvh] flex flex-col bg-[#0D0D0F] text-[#F2EFE9]">
@@ -2145,6 +2180,44 @@ export default function PipelineStudioApp() {
 
         {activeTab === 'pipeline' && (
           <div className="space-y-6">
+            <ProjectFolderDashboard
+              novels={novels}
+              activeNovel={activeNovel}
+              onSelectNovel={(id) => {
+                const next = novels.find((n) => n.id === id);
+                if (next) {
+                  setActiveNovelId(next.id);
+                  setSelectedChapterId(next.chapters[0]?.id || '');
+                }
+              }}
+              onNovelUpdatedFromServer={(updatedNovel) => {
+                skipNextAutosaveRef.current = true;
+                setNovels((prev) =>
+                  prev.map((n) => (n.id === updatedNovel.id ? updatedNovel : n))
+                );
+              }}
+              onStartChaptersPipeline={(chapterIds, mode) => {
+                const idSet = new Set(chapterIds);
+                const targets = activeNovel.chapters
+                  .filter((c) => idSet.has(c.id))
+                  .sort((a, b) => a.number - b.number);
+                if (targets.length === 0) {
+                  toast.info('Нет глав для выбранного действия');
+                  return;
+                }
+                void executePipelineOnChapters(targets, mode);
+              }}
+              onOpenLlmSettings={() => setShowColabModal(true)}
+              llmConfig={llmConfig}
+              isRunningPipeline={isRunningPipeline}
+              selectedChapterIds={selectedChapterIds}
+              onNotify={(kind, msg) => {
+                if (kind === 'success') toast.success(msg);
+                else if (kind === 'error') toast.error(msg);
+                else toast.info(msg);
+              }}
+            />
+
             <QuickStartWizard
               novels={novels}
               activeNovel={activeNovel}
@@ -2200,6 +2273,9 @@ export default function PipelineStudioApp() {
                   className="rounded-lg border border-[#F2EFE9]/[0.1] bg-[#101014] px-3 py-1.5 text-[13px] text-[#F2EFE9] focus:border-[#D69E36] focus:outline-none"
                 >
                   <option value="full_5_phase">Полный цикл (5 фаз)</option>
+                  <option value="glossary_repair">Починить термины и глоссарий</option>
+                  <option value="polish_external">Дошлифовать внешний перевод</option>
+                  <option value="retranslate_full">Переделать перевод с нуля</option>
                   <option value="scout_only">Только скаутинг терминов</option>
                   <option value="verify_and_repair">Только проверка и ремонт QA</option>
                 </select>
@@ -2963,6 +3039,9 @@ export default function PipelineStudioApp() {
         onExportColabDriveBundle={handleExportColabDriveBundle}
         driveBundleInputRef={driveBundleInputRef}
         onImportColabDriveBundle={handleImportColabDriveBundle}
+        activeNovelId={activeNovel.id}
+        engDir={activeNovel.folderBinding?.engDir}
+        rusDir={activeNovel.folderBinding?.rusDir}
       />
 
       <GlossaryStopGateModal

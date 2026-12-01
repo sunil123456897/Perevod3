@@ -4056,67 +4056,196 @@ export function filterScoutedTermsWithAgentS<
 export interface AgyCliModelSpec {
   id: string;
   title: string;
-  role: 'primary' | 'critic' | 'scout';
+  family: 'Gemini 4' | 'Claude (опц.)';
+  planTier: 'Все планы (Free+)' | 'Pro / Ultra';
+  role: 'primary' | 'critic' | 'scout' | 'stylist';
   roleBadge: string;
   descriptionRus: string;
 }
 
-export const AGY_CLI_MODEL_CATALOG: AgyCliModelSpec[] = [
+export interface AgyStagePreset {
+  id: 'gemini4_flagship' | 'gemini4_all_plans' | 'gemini4_deep_carbon';
+  title: string;
+  badge: string;
+  descriptionRus: string;
+  scoutModelId: string;
+  modelId: string;
+  criticModelId: string;
+  stylistModelId: string;
+  repairModelId: string;
+}
+
+export const AGY_STAGE_PRESETS: AgyStagePreset[] = [
   {
-    id: 'gemini-3.8-flash-high',
-    title: 'Gemini 3.8 Flash (High)',
-    role: 'primary',
-    roleBadge: 'Основной перевод (Pass 1) и Self-Repair',
+    id: 'gemini4_flagship',
+    title: 'Эталон · Чистый Gemini 4 (Pro/Ultra)',
+    badge: 'По умолчанию',
     descriptionRus:
-      'Быстрая рабочая лошадка для основного черновика главы (Pass 1) и точечного ремонта абзацев с глубоким размышлением.',
+      'Оптимальный баланс скорости и художественного качества без Claude: Hydrogen (Pass 0/1/Repair) + Neon (Pass 2 Хирург и Pass 3 Слепой Стилист).',
+    scoutModelId: 'gemini-4-hydrogen-low',
+    modelId: 'gemini-4-hydrogen-high',
+    criticModelId: 'gemini-4-neon-high',
+    stylistModelId: 'gemini-4-neon-high',
+    repairModelId: 'gemini-4-hydrogen-high',
   },
   {
-    id: 'gemini-3.8-flash-medium',
-    title: 'Gemini 3.8 Flash (Medium)',
-    role: 'primary',
-    roleBadge: 'Быстрый потоковый перевод',
+    id: 'gemini4_all_plans',
+    title: 'Эконом квоты · Все планы (Free+)',
+    badge: 'Доступно всем',
     descriptionRus:
-      'Сбалансированный режим Flash для скоростного пакетного прогона больших томов.',
+      'Работает на любом тарифе Antigravity, включая бесплатный: вся цепочка на быстром Gemini 4 Hydrogen с повышением глубины на критике.',
+    scoutModelId: 'gemini-4-hydrogen-low',
+    modelId: 'gemini-4-hydrogen-high',
+    criticModelId: 'gemini-4-hydrogen-xhigh',
+    stylistModelId: 'gemini-4-hydrogen-high',
+    repairModelId: 'gemini-4-hydrogen-high',
   },
   {
-    id: 'gemini-3.8-flash-low',
-    title: 'Gemini 3.8 Flash (Low)',
+    id: 'gemini4_deep_carbon',
+    title: 'Максимум глубины · Тяжёлые главы',
+    badge: 'Pro / Ultra',
+    descriptionRus:
+      'Для поэтических, запутанных и многоголосых глав: Hydrogen (черновик) → Neon (критик) → Carbon (максимальная глубина вычитки).',
+    scoutModelId: 'gemini-4-hydrogen-low',
+    modelId: 'gemini-4-neon-high',
+    criticModelId: 'gemini-4-carbon-high',
+    stylistModelId: 'gemini-4-neon-high',
+    repairModelId: 'gemini-4-hydrogen-high',
+  },
+];
+
+export const AGY_SUBSCRIPTION_MODEL_CATALOG: AgyCliModelSpec[] = [
+  {
+    id: 'gemini-4-hydrogen-low',
+    title: 'Gemini 4 Hydrogen (Low)',
+    family: 'Gemini 4',
+    planTier: 'Все планы (Free+)',
     role: 'scout',
-    roleBadge: 'Мгновенный пре-скаут терминов (Pass 0)',
+    roleBadge: 'Пре-скаут терминов (Pass 0)',
     descriptionRus:
-      'Минимальная задержка для извлечения новых имён, техник и локаций по протоколу TransAgents.',
+      'Мгновенное извлечение новых имён, титулов и локаций при минимальном расходе 5-часовой квоты.',
   },
   {
-    id: 'gemini-4-argon-medium',
-    title: 'Gemini 4 Argon (Medium)',
-    role: 'critic',
-    roleBadge: 'Тяжёлый финальный судья (Pass 2 Хирург)',
+    id: 'gemini-4-hydrogen-medium',
+    title: 'Gemini 4 Hydrogen (Medium)',
+    family: 'Gemini 4',
+    planTier: 'Все планы (Free+)',
+    role: 'primary',
+    roleBadge: 'Ускоренный перевод и ремонт',
     descriptionRus:
-      'Флагманский рассуждающий движок для финальной сверки оригинала с переводом и генерации точечных патчей (A/B/C/D).',
+      'Быстрый потоковый режим Hydrogen для простых экшен-глав и лёгкого точечного ремонта.',
   },
   {
-    id: 'gemini-4-argon-high',
-    title: 'Gemini 4 Argon (High)',
-    role: 'critic',
-    roleBadge: 'Максимальная глубина ревью (Pass 2)',
+    id: 'gemini-4-hydrogen-high',
+    title: 'Gemini 4 Hydrogen (High)',
+    family: 'Gemini 4',
+    planTier: 'Все планы (Free+)',
+    role: 'primary',
+    roleBadge: 'Лучший для Pass 1 и Self-Repair',
     descriptionRus:
-      'Максимальный бюджет мышления Argon для самых сложных диалоговых сцен с опущенными местоимениями и даосской поэзией.',
+      'Контекст 1M, ~104 tok/s, точное следование глоссарию и числам без пропусков. Доступен на всех тарифах Antigravity.',
+  },
+  {
+    id: 'gemini-4-hydrogen-xhigh',
+    title: 'Gemini 4 Hydrogen (XHigh)',
+    family: 'Gemini 4',
+    planTier: 'Все планы (Free+)',
+    role: 'critic',
+    roleBadge: 'Усиленный разбор на Free-плане',
+    descriptionRus:
+      'Максимальный бюджет мышления Hydrogen — лучший критик и ревьюер для бесплатного тарифа Antigravity.',
+  },
+  {
+    id: 'gemini-4-neon-medium',
+    title: 'Gemini 4 Neon (Medium)',
+    family: 'Gemini 4',
+    planTier: 'Pro / Ultra',
+    role: 'critic',
+    roleBadge: 'Быстрый флагманский критик',
+    descriptionRus:
+      'Ускоренный режим флагмана Neon (релиз 18 нояб. 2026): быстрый билингвальный разбор и чистая русская фразеология.',
+  },
+  {
+    id: 'gemini-4-neon-high',
+    title: 'Gemini 4 Neon (High)',
+    family: 'Gemini 4',
+    planTier: 'Pro / Ultra',
+    role: 'critic',
+    roleBadge: 'Лучший для Pass 2 Критика и Pass 3 Стилиста',
+    descriptionRus:
+      'Флагман Gemini 4 (обходит Opus 5.5 в 17/19 бенчмарках): идеально ловит сдвиги рода/местоимений и правит слог по Норе Галь без ИИ-тире.',
+  },
+  {
+    id: 'gemini-4-neon-xhigh',
+    title: 'Gemini 4 Neon (XHigh)',
+    family: 'Gemini 4',
+    planTier: 'Pro / Ultra',
+    role: 'critic',
+    roleBadge: 'Максимальная точность Neon',
+    descriptionRus:
+      'Предельная глубина размышлений Neon для сложных сцен с подтекстом, иронией и опущенными местоимениями.',
+  },
+  {
+    id: 'gemini-4-carbon-high',
+    title: 'Gemini 4 Carbon (High)',
+    family: 'Gemini 4',
+    planTier: 'Pro / Ultra',
+    role: 'critic',
+    roleBadge: 'Сверхглубокий арбитр (Pass 2 / Тяжёлые главы)',
+    descriptionRus:
+      'Самая глубокая рассуждающая модель Gemini 4 для самых трудных глав, даосской поэзии и сложного канона.',
   },
   {
     id: 'claude-sonnet-5-5-high',
-    title: 'Claude Sonnet 5.5 (High)',
-    role: 'critic',
-    roleBadge: 'Альтернативный литературный стилист',
+    title: 'Claude Sonnet 5.5 (High · опц.)',
+    family: 'Claude (опц.)',
+    planTier: 'Pro / Ultra',
+    role: 'stylist',
+    roleBadge: 'Опционально · отдельный пул квот Claude',
     descriptionRus:
-      'Доступен через подписку agy CLI: живая русская фразеология и тонкая передача интонаций персонажей.',
+      'Опциональный стилист из отдельной квотной группы Claude, если нужно разгрузить 5-часовую квоту Gemini.',
+  },
+  {
+    id: 'claude-fable-5-2-high',
+    title: 'Claude Fable 5.2 (High · опц.)',
+    family: 'Claude (опц.)',
+    planTier: 'Pro / Ultra',
+    role: 'stylist',
+    roleBadge: 'Опционально · художественная проза',
+    descriptionRus:
+      'Опциональная модель семейства Claude для литературного стиля (отдельный пул квот Claude).',
   },
   {
     id: 'claude-opus-5-5-medium',
-    title: 'Claude Opus 5.5 (Medium)',
-    role: 'critic',
-    roleBadge: 'Тяжёлый арбитр художественного слога',
+    title: 'Claude Opus 5.5 (Medium · опц.)',
+    family: 'Claude (опц.)',
+    planTier: 'Pro / Ultra',
+    role: 'stylist',
+    roleBadge: 'Опционально · тяжёлый арбитр',
     descriptionRus:
-      'Флагманская модель в подписке agy CLI для финальной литературной вычитки.',
+      'Опциональный флагман Claude для альтернативной стилистической вычитки.',
+  },
+];
+
+export const AGY_CLI_MODEL_CATALOG: AgyCliModelSpec[] = [
+  ...AGY_SUBSCRIPTION_MODEL_CATALOG,
+  {
+    id: 'gemini-3.8-flash-high',
+    title: 'Gemini 3.8 Flash (High · legacy)',
+    family: 'Gemini 4',
+    planTier: 'Все планы (Free+)',
+    role: 'primary',
+    roleBadge: 'Устаревший слот совместимости',
+    descriptionRus: 'Оставлен для обратной совместимости со старыми тестами и конфигами.',
+  },
+  {
+    id: 'gemini-4-argon-medium',
+    title: 'Gemini 4 Argon (Medium · legacy)',
+    family: 'Gemini 4',
+    planTier: 'Pro / Ultra',
+    role: 'critic',
+    roleBadge: 'Устаревший слот совместимости',
+    descriptionRus: 'Оставлен для обратной совместимости со старыми тестами и конфигами.',
   },
 ];
 
@@ -4288,12 +4417,15 @@ export const COLAB_L4_MODEL_CATALOG: ColabL4ModelSpec[] = [
 ];
 
 export const DEFAULT_LLM_PROVIDER_CONFIG: LlmProviderConfig = {
-  provider: 'gemini_api',
+  provider: 'antigravity_agent',
   colabEndpointUrl: '',
-  modelId: 'gemini-4-hydrogen',
-  scoutModelId: 'gemini-3.1-flash-lite',
-  criticModelId: 'gemini-3.8-flash',
-  stylistModelId: 'gemini-3.8-flash',
+  modelId: 'gemini-4-hydrogen-high',
+  scoutModelId: 'gemini-4-hydrogen-low',
+  criticModelId: 'gemini-4-neon-high',
+  stylistModelId: 'gemini-4-neon-high',
+  repairModelId: 'gemini-4-hydrogen-high',
+  agyExecutionMode: 'workflow_parallel',
+  workflowWindowSize: 3,
   thinkingLevel: 'auto_xhigh',
   temperature: 0.3,
   numCtx: 16384,

@@ -63,22 +63,27 @@ export default function QuickStartWizard({
   const hasApiKey = Boolean(process.env.NEXT_PUBLIC_GEMINI_API_KEY) || serverHasKey;
   const isColabActive =
     llmConfig.provider === 'colab_ollama' && Boolean(llmConfig.colabEndpointUrl?.trim());
-  const isEngineReady =
-    llmConfig.provider === 'colab_ollama' ? isColabActive : hasApiKey;
+  const isAgySubscription = llmConfig.provider === 'antigravity_agent';
+  const isEngineReady = isAgySubscription
+    ? true
+    : llmConfig.provider === 'colab_ollama'
+      ? isColabActive
+      : hasApiKey;
 
   const shouldRender = forceOpen || (!isDismissed && (translatedCount === 0 || !isEngineReady));
   if (!shouldRender) {
     return null;
   }
 
-  const primaryModelLabel = llmConfig.modelId || 'gemini-4-hydrogen';
+  const primaryModelLabel = llmConfig.modelId || 'gemini-4-hydrogen-high';
   const criticModelLabel = llmConfig.criticModelId || primaryModelLabel;
   const stylistModelLabel = llmConfig.stylistModelId || criticModelLabel;
 
-  const providerTitle =
-    llmConfig.provider === 'colab_ollama'
+  const providerTitle = isAgySubscription
+    ? 'Подписка Google Antigravity (agy · MCP)'
+    : llmConfig.provider === 'colab_ollama'
       ? 'Google Colab L4 (Ollama)'
-      : 'Google AI Studio (Gemini)';
+      : 'Google AI Studio (Gemini API)';
 
   const providerModelsSubtitle =
     llmConfig.provider === 'colab_ollama'

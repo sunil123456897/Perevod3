@@ -2531,6 +2531,8 @@ test('Audit Phase 13 (Hardening): Zero-Cycle DAG, Client/Server Boundary, HMAC C
     'local-embed-client',
     'chapter-verifier-server',
     'sqlite-db-server',
+    'folder-sync-server',
+    'studio-mcp-tools-server',
     'job-broker',
     'disk-db-server',
     '@google/genai',
@@ -2935,16 +2937,19 @@ test('Audit Phase 14: Split Pass 2 Critic / Pass 3 Stylist, economical Self-Repa
   } = await import('./llm-inference-port.ts');
   const { ServerPipelineExecutionAdapter } = await import('./pipeline-run-engine.ts');
 
-  // 1. DEFAULT_LLM_PROVIDER_CONFIG uses ready cloud preset and preserves Decision 1 unit-test isolation (undefined)
-  assert.equal(DEFAULT_LLM_PROVIDER_CONFIG.provider, 'gemini_api');
-  assert.equal(DEFAULT_LLM_PROVIDER_CONFIG.modelId, 'gemini-4-hydrogen');
-  assert.equal(DEFAULT_LLM_PROVIDER_CONFIG.criticModelId, 'gemini-3.8-flash');
-  assert.equal(DEFAULT_LLM_PROVIDER_CONFIG.stylistModelId, 'gemini-3.8-flash');
-  assert.equal(DEFAULT_LLM_PROVIDER_CONFIG.scoutModelId, 'gemini-3.1-flash-lite');
+  // 1. DEFAULT_LLM_PROVIDER_CONFIG uses ToS-compliant Antigravity subscription (pure Gemini 4) and preserves Decision 1 unit-test isolation (undefined)
+  assert.equal(DEFAULT_LLM_PROVIDER_CONFIG.provider, 'antigravity_agent');
+  assert.equal(DEFAULT_LLM_PROVIDER_CONFIG.modelId, 'gemini-4-hydrogen-high');
+  assert.equal(DEFAULT_LLM_PROVIDER_CONFIG.criticModelId, 'gemini-4-neon-high');
+  assert.equal(DEFAULT_LLM_PROVIDER_CONFIG.stylistModelId, 'gemini-4-neon-high');
+  assert.equal(DEFAULT_LLM_PROVIDER_CONFIG.scoutModelId, 'gemini-4-hydrogen-low');
+  assert.equal(DEFAULT_LLM_PROVIDER_CONFIG.repairModelId, 'gemini-4-hydrogen-high');
+  assert.equal(DEFAULT_LLM_PROVIDER_CONFIG.agyExecutionMode, 'workflow_parallel');
+  assert.equal(DEFAULT_LLM_PROVIDER_CONFIG.workflowWindowSize, 3);
   assert.equal(DEFAULT_LLM_PROVIDER_CONFIG.thinkingLevel, 'auto_xhigh');
   assert.equal(DEFAULT_LLM_PROVIDER_CONFIG.useDecisionEngine, undefined);
 
-  // 2. sanitizeClientLlmConfig blocks agy by default, blocks agy-only models on gemini_api, preserves gemma stylist, and honors opt-in ENABLE_CLIENT_AGY_CLI=1
+  // 2. sanitizeClientLlmConfig allows ToS-compliant antigravity_agent by default, blocks legacy raw-proxy agy_cli by default, blocks agy-only models on gemini_api, preserves gemma stylist, and honors opt-in ENABLE_CLIENT_AGY_CLI=1
   const prevEnableAgy = process.env.ENABLE_CLIENT_AGY_CLI;
   const prevDisableAgy = process.env.DISABLE_CLIENT_AGY_CLI;
   const prevStudioToken = process.env.STUDIO_API_TOKEN;
@@ -2993,9 +2998,12 @@ test('Audit Phase 14: Split Pass 2 Critic / Pass 3 Stylist, economical Self-Repa
     delete process.env.ENABLE_CLIENT_AGY_CLI;
 
     const sanitizedEmpty = sanitizeClientLlmConfig({
-      provider: '' as unknown as 'gemini_api',
+      provider: '' as unknown as 'antigravity_agent',
     });
-    assert.equal(sanitizedEmpty.provider, 'gemini_api');
+    assert.equal(sanitizedEmpty.provider, 'antigravity_agent');
+    assert.equal(sanitizedEmpty.modelId, 'gemini-4-hydrogen-high');
+    assert.equal(sanitizedEmpty.criticModelId, 'gemini-4-neon-high');
+    assert.equal(sanitizedEmpty.stylistModelId, 'gemini-4-neon-high');
 
     // 3. AntigravityCliAdapter routes Pass 2 -> Argon, Pass 3 -> Claude Stylist, Self-Repair -> Primary
     const agyAdapter = new AntigravityCliAdapter();

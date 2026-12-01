@@ -11,6 +11,7 @@ import type {
   HeroStateLedger,
   CsiCulturalNote,
   DitingQualityReport,
+  NovelFolderBinding,
 } from './pipeline-types.ts';
 
 export interface ChapterVersionSnapshot {
@@ -43,6 +44,9 @@ export interface ChapterRecord {
   lastEngineUsed?: string;
   qaSummary?: ChapterQaSummary;
   pacingMode?: string;
+  sourceFileName?: string;
+  sourceSha256?: string;
+  importedExternally?: boolean;
   revision?: number;
   scouted: boolean;
   translated: boolean;
@@ -63,6 +67,7 @@ export interface NovelProject {
   proseTone: ProseTone;
   autoApproveThreshold: number;
   enabledRuleIds: LintRuleId[];
+  folderBinding?: NovelFolderBinding;
   heroLedger?: HeroStateLedger;
   styleGuideMd: string;
   contextMd: string;

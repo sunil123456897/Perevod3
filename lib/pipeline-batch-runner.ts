@@ -544,7 +544,14 @@ export interface PipelineBatchOptions<TNovel extends NovelProject = NovelProject
   targetChapterIds?: string[];
   startChapter?: number;
   endChapter?: number;
-  mode?: 'full_5_phase' | 'scout_only' | 'verify_only' | 'verify_and_repair';
+  mode?:
+    | 'full_5_phase'
+    | 'scout_only'
+    | 'verify_only'
+    | 'verify_and_repair'
+    | 'glossary_repair'
+    | 'polish_external'
+    | 'retranslate_full';
   autoCanonEnabled?: boolean;
   twoPassCriticEnabled?: boolean;
   llmConfig?: LlmProviderConfig;
@@ -787,9 +794,17 @@ export async function runPipelineBatchOnNovelCore<TNovel extends NovelProject = 
   let workingLedger = novel.heroLedger ? { ...novel.heroLedger } : undefined;
   let arcCanonBlock: string | undefined;
 
+  const shouldRunScoutForMode =
+    mode === 'full_5_phase' ||
+    mode === 'retranslate_full' ||
+    mode === 'scout_only' ||
+    mode === 'glossary_repair' ||
+    mode === 'polish_external';
+  const shouldCompileArcForMode = mode === 'full_5_phase' || mode === 'retranslate_full';
+
   // Phase 0: Lookahead Batch Pre-Scouting & Two-Phase Arc Pre-Linker
   if (
-    (mode === 'full_5_phase' || mode === 'scout_only') &&
+    shouldRunScoutForMode &&
     targets.length > 1 &&
     autoCanonEnabled
   ) {
@@ -832,7 +847,7 @@ export async function runPipelineBatchOnNovelCore<TNovel extends NovelProject = 
     }
   }
 
-  if (targets.length >= 2 && mode === 'full_5_phase') {
+  if (targets.length >= 2 && shouldCompileArcForMode) {
     const novelSocialEdges = (
       novel as unknown as { socialEdges?: SocialRegisterEdge[] }
     ).socialEdges;
@@ -959,7 +974,7 @@ export async function runPipelineBatchOnNovelCore<TNovel extends NovelProject = 
       let discoveredTerms: PipelineTransportScoutResponse['discoveredTerms'] = [];
       let scoutSucceeded = false;
       const degradedWarnings: string[] = [];
-      if (mode === 'full_5_phase' || mode === 'scout_only') {
+      if (shouldRunScoutForMode) {
         try {
           const scoutRes = await transport.scout({
             engText: ch.engText,
@@ -1138,7 +1153,7 @@ export async function runPipelineBatchOnNovelCore<TNovel extends NovelProject = 
 
     const stageA = await ensureStageA(idx);
 
-    if (mode === 'full_5_phase' || mode === 'scout_only') {
+    if (shouldRunScoutForMode) {
       onProgress?.({
         type: 'phase_step',
         chapterId: ch.id,
@@ -1294,7 +1309,8 @@ export async function runPipelineBatchOnNovelCore<TNovel extends NovelProject = 
     const chapterDegradedWarnings: string[] = [...stageA.degradedWarnings];
 
     const needsTranslation =
-      mode === 'full_5_phase' && (!ch.translated || ch.status === 'quarantined');
+      mode === 'retranslate_full' ||
+      (mode === 'full_5_phase' && (!ch.translated || ch.status === 'quarantined'));
 
     if (needsTranslation) {
       onProgress?.({

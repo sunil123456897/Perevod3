@@ -192,6 +192,7 @@ export function sanitizeClientLlmConfig(
   auth?: ApiAuthCheckResult
 ): LlmProviderConfig {
   const allowedClientProviders = new Set<LlmProviderConfig['provider']>([
+    'antigravity_agent',
     'colab_ollama',
     'gemini_api',
   ]);
@@ -207,15 +208,19 @@ export function sanitizeClientLlmConfig(
   let provider: LlmProviderConfig['provider'] =
     rawConfig?.provider && allowedClientProviders.has(rawConfig.provider)
       ? rawConfig.provider
-      : 'gemini_api';
+      : rawConfig?.provider === 'antigravity_cli'
+        ? 'gemini_api'
+        : 'antigravity_agent';
 
   if (rawConfig?.provider === 'deterministic') {
     provider = 'gemini_api';
   }
 
   const isGeminiApi = provider === 'gemini_api';
-  const defaultPrimaryModel =
-    provider === 'antigravity_cli'
+  const isAgyAgent = provider === 'antigravity_agent';
+  const defaultPrimaryModel = isAgyAgent
+    ? 'gemini-4-hydrogen-high'
+    : provider === 'antigravity_cli'
       ? 'gemini-3.8-flash-high'
       : isGeminiApi
         ? 'gemini-4-hydrogen'
@@ -257,7 +262,7 @@ export function sanitizeClientLlmConfig(
     typeof rawConfig?.thinkingLevel === 'string' &&
     ALLOWED_THINKING_LEVELS.has(rawConfig.thinkingLevel as GeminiThinkingLevel)
       ? (rawConfig.thinkingLevel as GeminiThinkingLevel)
-      : provider === 'gemini_api'
+      : provider === 'gemini_api' || isAgyAgent
         ? 'auto_xhigh'
         : undefined;
 
@@ -277,35 +282,63 @@ export function sanitizeClientLlmConfig(
   );
   const scoutModelId = pickSafeModel(
     rawConfig?.scoutModelId,
-    isGeminiApi
-      ? 'gemini-3.1-flash-lite'
-      : provider === 'antigravity_cli'
-        ? 'gemini-3.8-flash-low'
-        : modelId,
+    isAgyAgent
+      ? 'gemini-4-hydrogen-low'
+      : isGeminiApi
+        ? 'gemini-3.1-flash-lite'
+        : provider === 'antigravity_cli'
+          ? 'gemini-3.8-flash-low'
+          : modelId,
     disallowColon,
     isGeminiApi
   );
   const criticModelId = pickSafeModel(
     rawConfig?.criticModelId,
-    isGeminiApi
-      ? 'gemini-3.8-flash'
-      : provider === 'antigravity_cli'
-        ? 'gemini-4-argon-medium'
-        : modelId,
+    isAgyAgent
+      ? 'gemini-4-neon-high'
+      : isGeminiApi
+        ? 'gemini-3.8-flash'
+        : provider === 'antigravity_cli'
+          ? 'gemini-4-argon-medium'
+          : modelId,
     disallowColon,
     isGeminiApi
   );
-  const stylistDefault = isGeminiApi
-    ? 'gemini-3.8-flash'
-    : provider === 'antigravity_cli'
-      ? 'claude-sonnet-5-5-high'
-      : criticModelId;
+  const stylistDefault = isAgyAgent
+    ? 'gemini-4-neon-high'
+    : isGeminiApi
+      ? 'gemini-3.8-flash'
+      : provider === 'antigravity_cli'
+        ? 'claude-sonnet-5-5-high'
+        : criticModelId;
   const stylistModelId = pickSafeModel(
     rawConfig?.stylistModelId,
     stylistDefault,
     disallowColon,
     isGeminiApi
   );
+  const repairDefault = isAgyAgent
+    ? 'gemini-4-hydrogen-high'
+    : isGeminiApi
+      ? criticModelId
+      : modelId;
+  const repairModelId = pickSafeModel(
+    rawConfig?.repairModelId,
+    repairDefault,
+    disallowColon,
+    isGeminiApi
+  );
+
+  const safeAgyExecutionMode =
+    rawConfig?.agyExecutionMode === 'sequential_agent'
+      ? 'sequential_agent'
+      : 'workflow_parallel';
+
+  const rawWindowSize = Number(rawConfig?.workflowWindowSize);
+  const safeWindowSize =
+    Number.isFinite(rawWindowSize) && rawWindowSize >= 1 && rawWindowSize <= 5
+      ? Math.round(rawWindowSize)
+      : 3;
 
   return {
     provider,
@@ -314,6 +347,13 @@ export function sanitizeClientLlmConfig(
     scoutModelId,
     criticModelId,
     stylistModelId,
+    repairModelId,
+    ...(isAgyAgent
+      ? {
+          agyExecutionMode: safeAgyExecutionMode,
+          workflowWindowSize: safeWindowSize,
+        }
+      : {}),
     ...(safeThinkingLevel ? { thinkingLevel: safeThinkingLevel } : {}),
     ...(safeUseDecisionEngine !== undefined
       ? { useDecisionEngine: safeUseDecisionEngine }

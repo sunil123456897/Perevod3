@@ -179,10 +179,13 @@ export interface DitingQualityReport {
 export type GeminiThinkingLevel = 'low' | 'medium' | 'high' | 'xhigh' | 'auto_xhigh';
 
 export type LlmProviderType =
+  | 'antigravity_agent'
   | 'colab_ollama'
   | 'gemini_api'
   | 'antigravity_cli'
   | 'deterministic';
+
+export type AgyExecutionMode = 'workflow_parallel' | 'sequential_agent';
 
 export interface LlmProviderConfig {
   provider: LlmProviderType;
@@ -191,10 +194,51 @@ export interface LlmProviderConfig {
   scoutModelId?: string;
   criticModelId?: string;
   stylistModelId?: string;
+  repairModelId?: string;
+  agyExecutionMode?: AgyExecutionMode;
+  workflowWindowSize?: number;
   thinkingLevel?: GeminiThinkingLevel;
   useDecisionEngine?: boolean;
   temperature?: number;
   numCtx?: number;
+}
+
+export interface NovelFolderBinding {
+  engDir: string;
+  rusDir: string;
+  exportDir?: string;
+  quarantineDir?: string;
+  backupDir?: string;
+  lastSyncedAt?: string;
+}
+
+export interface ExternalTranslationChapterAudit {
+  chapterId: string;
+  chapterNumber: number;
+  titleEng: string;
+  titleRus: string;
+  passed: boolean;
+  score: number;
+  proseGatePassed: boolean;
+  proseGateScore: number;
+  glossaryIssueCount: number;
+  genderIssueCount: number;
+  qualityIssueCount: number;
+  missingGlossaryCandidates: number;
+  topIssues: string[];
+  recommendedAction: 'ok' | 'glossary_repair' | 'polish_external' | 'retranslate_full';
+}
+
+export interface ExternalTranslationAuditSummary {
+  novelId: string;
+  auditedAt: string;
+  totalTranslated: number;
+  passedCount: number;
+  glossaryIssueChapterIds: string[];
+  qualityIssueChapterIds: string[];
+  retranslateRecommendedChapterIds: string[];
+  passedChapterIds: string[];
+  chapters: ExternalTranslationChapterAudit[];
 }
 
 // ============================================================================
@@ -247,7 +291,13 @@ export type PipelineJobStatus =
   | 'failed'
   | 'cancelled';
 
-export type PipelineJobMode = 'full_5_phase' | 'scout_only' | 'verify_and_repair';
+export type PipelineJobMode =
+  | 'full_5_phase'
+  | 'scout_only'
+  | 'verify_and_repair'
+  | 'glossary_repair'
+  | 'polish_external'
+  | 'retranslate_full';
 
 export interface PipelineJobRecord {
   id: string;

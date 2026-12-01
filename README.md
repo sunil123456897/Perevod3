@@ -22,9 +22,12 @@
    - Инкрементальное обновление глав в UI по SSE (`/api/jobs/[id]/events` + `GET /api/projects?novelId=&chapterId=`).
    - Опциональная защита токеном `STUDIO_API_TOKEN` через экран входа `StudioAuthGate` (`HttpOnly` HMAC cookie `studio_session`).
 
-4. **Инфраструктура и транспорт**:
-   - Мультимодельная маршрутизация: `Google AI Studio API` (пул `GEMINI_API_KEY` / `GOOGLE_API_KEYS` с независимым кулдауном по `(project, model)`), `Google Colab L4` (Ollama / vLLM) и локальный `Antigravity CLI (agy)`.
-   - Экспорт для платформы Rulate (строгий Unix LF, 2-параметрический заголовок).
+4. **Подписка Google Antigravity (по умолчанию, ToS от 1 декабря 2026), папки `ENG/` ↔ `RUS/` и резервные провайдеры**:
+   - Основной движок студии по умолчанию — **подписка Google Antigravity (`antigravity_agent`)**: нативный агентный цикл `agy -p` и **Dynamic Workflows (`/run-workflow`)** через локальный Studio MCP-сервер (`.agents/mcp_config.json` → `scripts/studio-mcp-server.ts`) и субагент Source Firewall (`.agents/agents/blind-stylist.md`).
+   - Дефолтная маршрутизация 5 стадий на чистом **Gemini 4** (настраивается в UI): Pass 0 `gemini-4-hydrogen-low`, Pass 1 `gemini-4-hydrogen-high`, Pass 2 Критик `gemini-4-neon-high`, Pass 3 Слепой Стилист `gemini-4-neon-high`, Self-Repair `gemini-4-hydrogen-high`.
+   - Визуальный дашборд папок `ENG/` ↔ `RUS/` прямо на вкладке «Главы» (совместимость с `perevod2`, `.txt`/`.md`/`.epub`, SHA-256 дедупликация, `RUS_BACKUP_ORIGINAL/`, авто-канон `>= 0.85` + `glossary_review.md`), **аудит внешних переводов** и 3 режима ремонта: *Починить термины и глоссарий* (`glossary_repair`), *Дошлифовать перевод* (`polish_external`) и *Переделать с нуля* (`retranslate_full`).
+   - Дополнительные провайдеры: `Google AI Studio API` (Free Tier / ежемесячные Cloud-кредиты Pro-Ultra) и `Google Colab L4` / локальный Ollama (`Gemma 4`, `Hy-MT3`, `Qwen 3`).
+   - Экспорт для платформы Rulate (строгий Unix LF, 2-параметрический заголовок) в `EXPORT/`.
 
 ---
 

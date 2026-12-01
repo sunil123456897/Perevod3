@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "perevod3-studio": {
+      "command": "node",
+      "args": ["scripts/studio-mcp-server.ts"],
+      "timeoutSeconds": 300
+    }
+  }
+}

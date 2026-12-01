@@ -8,7 +8,13 @@ import type {
 } from '@/lib/pipeline-types';
 
 export type StudioTab = 'pipeline' | 'editor' | 'glossary' | 'export';
-export type PipelineMode = 'full_5_phase' | 'scout_only' | 'verify_and_repair';
+export type PipelineMode =
+  | 'full_5_phase'
+  | 'scout_only'
+  | 'verify_and_repair'
+  | 'glossary_repair'
+  | 'polish_external'
+  | 'retranslate_full';
 export type ChapterFilter = 'all' | 'verified' | 'needs_qa' | 'untranslated' | 'quarantined';
 
 export interface PipelineLogEntry {

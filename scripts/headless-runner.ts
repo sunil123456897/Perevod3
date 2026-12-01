@@ -132,13 +132,13 @@ async function main() {
   const rangeMatch = (flags['range'] || '').match(/^(\d+)\s*-\s*(\d+)$/);
   const fromCh = flags['from'] ? Number(flags['from']) : rangeMatch ? Number(rangeMatch[1]) : 1;
   const toCh = flags['to'] ? Number(flags['to']) : rangeMatch ? Number(rangeMatch[2]) : fromCh + 2;
-  const provider = (flags['provider'] || DEFAULT_LLM_PROVIDER_CONFIG.provider) as LlmProviderConfig['provider'];
+  const provider = (flags['provider'] || 'gemini_api') as LlmProviderConfig['provider'];
   if (
     provider === 'antigravity_cli' &&
     (process.env.ENABLE_CLIENT_AGY_CLI !== '1' || process.env.DISABLE_CLIENT_AGY_CLI === '1')
   ) {
     console.error(
-      '[Runner] Провайдер antigravity_cli (agy) временно отключён до обновления ToS. Используйте --provider=gemini_api (или задайте ENABLE_CLIENT_AGY_CLI=1 для принудительного запуска).'
+      '[Runner] Raw-proxy режим antigravity_cli запрещён Clause 6(b) ToS. Для подписки Antigravity используйте веб-студию (провайдер antigravity_agent по умолчанию) или `/run-workflow Run scripts/workflows/translate_novel_workflow.py`, либо укажите --provider=gemini_api.'
     );
     process.exit(1);
   }
