@@ -528,28 +528,29 @@ export function LlmEngineModal({
                 : 'border-[#F2EFE9]/[0.1] bg-[#101014] hover:border-[#D69E36]/45'
             }`}
           >
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <div className="flex flex-wrap items-baseline gap-2.5">
                 <span className="text-[15px] font-semibold text-[#F2EFE9]">
-                  Подписка Google Antigravity (agy · MCP + Dynamic Workflows)
+                  Подписка Google Antigravity (agy · MCP и Dynamic Workflows)
                 </span>
-                <span className="rounded-full bg-[#52C79A]/15 px-2 py-0.5 text-[11px] font-semibold text-[#6EE7B7]">
-                  По умолчанию · Лучшее качество
+                <span className="text-[13px] font-medium text-[#6EE7B7]">
+                  По умолчанию
                 </span>
               </div>
-              <span className="text-[12px] font-medium text-[#E3AE48]">
-                Gemini 4 Hydrogen → Neon (чистый Gemini 4)
+              <span className="text-[13px] font-medium text-[#E3AE48]">
+                Gemini 4 Hydrogen → Neon
               </span>
             </div>
             <p className="text-[13px] text-[#B8B4AC] mt-1.5 leading-relaxed">
-              Нативный агентный цикл Antigravity через локальный Studio MCP-сервер и субагента Source Firewall (`blind-stylist`). Полное соответствие ToS от 1 декабря 2026 года.
+              Нативный агентный цикл Antigravity через локальный Studio MCP-сервер и субагента Source Firewall (
+              <code className="font-mono text-[#F2EFE9]">blind-stylist</code>). Полное соответствие ToS от 1 декабря 2026 года.
             </p>
           </button>
 
           {/* Secondary / Supplemental Providers */}
-          <div className="space-y-2">
-            <div className="text-[12px] font-medium text-[#8E8A82]">
-              Дополнительные провайдеры (резервные / с более жёсткими лимитами):
+          <div className="space-y-2.5 pt-1">
+            <div className="text-[13px] font-medium text-[#8E8A82]">
+              Дополнительные провайдеры (резервные или с более жёсткими лимитами):
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <button
@@ -589,13 +590,13 @@ export function LlmEngineModal({
                     : 'border-[#F2EFE9]/[0.08] bg-[#101014] hover:border-[#F2EFE9]/[0.2]'
                 }`}
               >
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex items-baseline justify-between gap-2">
                   <span className="text-sm font-semibold text-[#F2EFE9]">
                     Google AI Studio API
                   </span>
-                  <span className="text-[11px] text-[#8E8A82]">Дополнительно</span>
+                  <span className="text-[13px] text-[#8E8A82]">Дополнительно</span>
                 </div>
-                <div className="text-[12px] text-[#8E8A82] mt-1 leading-relaxed">
+                <div className="text-[13px] text-[#8E8A82] mt-1 leading-relaxed">
                   Free Tier (жёсткие лимиты RPM/RPD) или API-ключ с ежемесячными Cloud-кредитами Pro/Ultra.
                 </div>
               </button>
@@ -625,13 +626,13 @@ export function LlmEngineModal({
                     : 'border-[#F2EFE9]/[0.08] bg-[#101014] hover:border-[#F2EFE9]/[0.2]'
                 }`}
               >
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex items-baseline justify-between gap-2">
                   <span className="text-sm font-semibold text-[#F2EFE9]">
-                    Google Colab L4 / Локальный Ollama
+                    Google Colab L4 / Ollama
                   </span>
-                  <span className="text-[11px] text-[#8E8A82]">Дополнительно</span>
+                  <span className="text-[13px] text-[#8E8A82]">Дополнительно</span>
                 </div>
-                <div className="text-[12px] text-[#8E8A82] mt-1 leading-relaxed">
+                <div className="text-[13px] text-[#8E8A82] mt-1 leading-relaxed">
                   Открытые веса (Gemma 4, Hy-MT3, Qwen 3) на своём GPU или туннеле Colab.
                 </div>
               </button>

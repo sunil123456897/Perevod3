@@ -12,7 +12,6 @@ import {
   RotateCcw,
   CheckCircle2,
   AlertTriangle,
-  Cpu,
   ChevronDown,
   ChevronUp,
 } from 'lucide-react';
@@ -88,6 +87,7 @@ export function ProjectFolderDashboard({
   const [isExporting, setIsExporting] = useState(false);
   const [isAuditing, setIsAuditing] = useState(false);
   const [showFolderSettings, setShowFolderSettings] = useState(false);
+  const [showAuditTools, setShowAuditTools] = useState(false);
   const boundEngDir = activeNovel.folderBinding?.engDir || '';
   const boundRusDir = activeNovel.folderBinding?.rusDir || '';
   const novelBindingKey = `${activeNovel.id}|${boundEngDir}|${boundRusDir}`;
@@ -270,6 +270,7 @@ export function ProjectFolderDashboard({
 
   const handleAuditTranslated = async () => {
     setIsAuditing(true);
+    setShowAuditTools(true);
     try {
       const res = await fetch('/api/folders', {
         method: 'POST',
@@ -338,21 +339,18 @@ export function ProjectFolderDashboard({
           ? auditSummary.qualityIssueChapterIds
           : translatedChapters.map((c) => c.id);
 
-  const engineBadgeText =
-    llmConfig.provider === 'antigravity_agent'
-      ? `Подписка Antigravity · ${llmConfig.modelId} → ${llmConfig.criticModelId || 'gemini-4-neon-high'}`
-      : llmConfig.provider === 'colab_ollama'
-        ? `Colab L4 (доп.) · ${llmConfig.modelId}`
-        : `AI Studio API (доп.) · ${llmConfig.modelId}`;
+  const isAuditSectionOpen =
+    translatedChapters.length > 0 &&
+    (showAuditTools || Boolean(auditSummary) || selectedChapterIds.length > 0);
 
   return (
     <section
-      aria-label="Обзор проектов и синхронизация папок ENG и RUS"
-      className="rounded-2xl border border-[#F2EFE9]/[0.09] bg-[#141418] p-4 sm:p-5 space-y-4"
+      aria-label="Синхронизация папок ENG и RUS и аудит переводов"
+      className="rounded-xl border border-[#F2EFE9]/[0.08] bg-[#141418] p-4 sm:p-5 space-y-4"
     >
-      {/* Top Row: Multi-project overview strip + Active engine pill */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2 min-w-0">
+      {/* Multi-Project Switcher — Only rendered when workspace holds >1 novel */}
+      {novels.length > 1 && (
+        <div className="flex flex-wrap items-center gap-2 pb-3 border-b border-[#F2EFE9]/[0.08]">
           {novels.map((n) => {
             const st = allStatuses[n.id];
             const total = st?.totalChaptersInDb ?? n.chapters.length;
@@ -372,82 +370,90 @@ export function ProjectFolderDashboard({
                     : 'border-[#F2EFE9]/[0.08] bg-[#101014] text-[#B8B4AC] hover:border-[#F2EFE9]/[0.2] hover:text-[#F2EFE9]'
                 }`}
               >
-                <span className="truncate max-w-[180px]">{n.rusTitle || n.name}</span>
-                <span className="text-[12px] tabular-nums text-[#6EE7B7]">
+                <span className="truncate max-w-[190px]">{n.rusTitle || n.name}</span>
+                <span className="text-[13px] tabular-nums text-[#6EE7B7]">
                   {done}/{total}
                 </span>
                 {pending > 0 && (
-                  <span className="text-[11px] tabular-nums text-[#E3AE48]">
-                    ({pending} ждут)
+                  <span className="text-[13px] tabular-nums text-[#E3AE48]">
+                    · {pending} ждут
                   </span>
                 )}
               </button>
             );
           })}
         </div>
+      )}
 
-        <button
-          type="button"
-          onClick={onOpenLlmSettings}
-          className="inline-flex items-center gap-2 rounded-lg border border-[#F2EFE9]/[0.1] bg-[#101014] px-3 py-1.5 text-[12px] text-[#B8B4AC] hover:border-[#D69E36]/50 hover:text-[#F2EFE9] transition-colors"
-        >
-          <Cpu className="h-3.5 w-3.5 text-[#D69E36]" aria-hidden="true" />
-          <span className="truncate max-w-[280px]">{engineBadgeText}</span>
-          {llmConfig.provider === 'antigravity_agent' && agyCli && (
-            <span
-              className={`rounded-full px-1.5 py-0.5 text-[11px] font-semibold ${
-                agyCli.available
-                  ? 'bg-[#52C79A]/15 text-[#6EE7B7]'
-                  : 'bg-[#E3AE48]/15 text-[#E3AE48]'
-              }`}
-            >
-              {agyCli.available ? 'agy готов' : 'agy не в PATH'}
-            </span>
-          )}
-        </button>
-      </div>
-
-      {/* Progress Bar & Live Metric Grid */}
+      {/* Progress Strip & Live Folder Telemetry */}
       <div className="space-y-2.5">
         <div className="flex flex-wrap items-baseline justify-between gap-2 text-[13px] tabular-nums">
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-            <span className="text-[#6EE7B7] font-semibold">
-              Переведено: {translatedChapters.length} из {totalChapters} ({progressPct}%)
+          <div className="flex flex-wrap items-baseline gap-x-3.5 gap-y-1">
+            <span className="text-[#6EE7B7] font-medium">
+              Переведено: {translatedChapters.length}/{totalChapters} ({progressPct}%)
             </span>
+            <span aria-hidden="true" className="text-[#8E8A82]">·</span>
             <span className="text-[#B8B4AC]">
-              Проверено QA: <strong className="text-[#F2EFE9]">{verifiedChapters.length}</strong>
+              QA: <strong className="font-medium text-[#F2EFE9]">{verifiedChapters.length}</strong>
             </span>
+            <span aria-hidden="true" className="text-[#8E8A82]">·</span>
             <span className="text-[#E3AE48]">
-              Не переведено: <strong>{pendingChapters.length}</strong>
+              Ждут перевода: <strong className="font-medium">{pendingChapters.length}</strong>
             </span>
             {quarantinedChapters.length > 0 && (
-              <span className="text-[#F87171]">
-                Карантин: <strong>{quarantinedChapters.length}</strong>
-              </span>
+              <>
+                <span aria-hidden="true" className="text-[#8E8A82]">·</span>
+                <span className="text-[#FDA4AF]">
+                  Карантин: <strong className="font-medium">{quarantinedChapters.length}</strong>
+                </span>
+              </>
             )}
             {folderStatus && folderStatus.newInEngCount > 0 && (
-              <span className="text-[#E3AE48]">
-                Новых в ENG/: <strong>+{folderStatus.newInEngCount}</strong>
-              </span>
+              <>
+                <span aria-hidden="true" className="text-[#8E8A82]">·</span>
+                <span className="text-[#E3AE48]">
+                  Новых в ENG/: <strong className="font-medium">+{folderStatus.newInEngCount}</strong>
+                </span>
+              </>
             )}
             {folderStatus && folderStatus.modifiedInEngCount > 0 && (
-              <span className="text-[#FBBF24]">
-                Изменены в ENG/: <strong>{folderStatus.modifiedInEngCount}</strong>
-              </span>
+              <>
+                <span aria-hidden="true" className="text-[#8E8A82]">·</span>
+                <span className="text-[#E3AE48]">
+                  Изменены в ENG/: <strong className="font-medium">{folderStatus.modifiedInEngCount}</strong>
+                </span>
+              </>
             )}
             {folderStatus && folderStatus.glossaryReviewCount > 0 && (
-              <span className="text-[#B8B4AC]">
-                glossary_review.md: <strong>{folderStatus.glossaryReviewCount}</strong>
-              </span>
+              <>
+                <span aria-hidden="true" className="text-[#8E8A82]">·</span>
+                <span className="text-[#B8B4AC]">
+                  На ревью: <strong className="font-medium text-[#F2EFE9]">{folderStatus.glossaryReviewCount}</strong>
+                </span>
+              </>
             )}
           </div>
-          {isLoadingStatus && (
-            <span className="text-[12px] text-[#8E8A82]">Сканирование папок...</span>
-          )}
+
+          <div className="flex items-center gap-3 text-[13px]">
+            {isLoadingStatus && (
+              <span className="text-[#8E8A82]">Сканирование папок...</span>
+            )}
+            {llmConfig.provider === 'antigravity_agent' && agyCli && (
+              <button
+                type="button"
+                onClick={onOpenLlmSettings}
+                className={`font-medium hover:underline underline-offset-4 ${
+                  agyCli.available ? 'text-[#6EE7B7]' : 'text-[#E3AE48]'
+                }`}
+              >
+                {agyCli.available ? 'agy готов' : 'agy не в PATH'}
+              </button>
+            )}
+          </div>
         </div>
 
         <div
-          className="h-2.5 w-full overflow-hidden rounded-full bg-[#101014] border border-[#F2EFE9]/[0.06]"
+          className="h-1.5 w-full overflow-hidden rounded-[2px] bg-[#F2EFE9]/[0.08]"
           role="progressbar"
           aria-valuenow={progressPct}
           aria-valuemin={0}
@@ -456,25 +462,25 @@ export function ProjectFolderDashboard({
         >
           <div className="relative h-full w-full">
             <div
-              className="absolute inset-y-0 left-0 bg-[#D69E36]/65 transition-all duration-300"
+              className="absolute inset-y-0 left-0 bg-[#D69E36]/70 transition-[width] duration-300"
               style={{ width: `${progressPct}%` }}
             />
             <div
-              className="absolute inset-y-0 left-0 bg-[#52C79A] transition-all duration-300"
+              className="absolute inset-y-0 left-0 bg-[#52C79A] transition-[width] duration-300"
               style={{ width: `${verifiedPct}%` }}
             />
           </div>
         </div>
       </div>
 
-      {/* Primary Action Strip: Folders + Translate Untranslated + Export */}
-      <div className="flex flex-wrap items-center justify-between gap-2.5 pt-1">
+      {/* Folder Actions Row — Secondary Accent so Main Pipeline Bar Keeps Single Primary CTA */}
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             disabled={isSyncing || isRunningPipeline}
             onClick={handleSyncFolders}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[#F2EFE9]/[0.12] bg-[#1B1B21] px-3 py-2 text-[13px] font-medium text-[#F2EFE9] hover:border-[#D69E36]/50 disabled:opacity-50 transition-colors"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[#F2EFE9]/[0.12] bg-[#1B1B21] px-3 py-1.5 text-[13px] font-medium text-[#F2EFE9] hover:border-[#D69E36]/50 disabled:opacity-50 transition-colors"
           >
             <FolderSync className="h-3.5 w-3.5 text-[#D69E36]" aria-hidden="true" />
             <span>{isSyncing ? 'Синхронизация...' : 'Синхронизировать ENG/ ↔ RUS/'}</span>
@@ -489,48 +495,76 @@ export function ProjectFolderDashboard({
                 'full_5_phase'
               )
             }
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#D69E36] px-3.5 py-2 text-[13px] font-semibold text-[#11100D] hover:bg-[#E3AE48] disabled:opacity-45 transition-colors tabular-nums"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[#D69E36]/45 bg-[#D69E36]/12 px-3 py-1.5 text-[13px] font-medium text-[#E3AE48] hover:bg-[#D69E36]/20 disabled:opacity-45 transition-colors tabular-nums"
           >
             <Play className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Перевести непереведённые ({pendingChapters.length})</span>
+            <span>Перевести новые ({pendingChapters.length})</span>
           </button>
 
           <button
             type="button"
             disabled={isExporting || translatedChapters.length === 0}
             onClick={handleExportFolders}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[#F2EFE9]/[0.1] bg-[#101014] px-3 py-2 text-[13px] font-medium text-[#B8B4AC] hover:border-[#F2EFE9]/[0.22] hover:text-[#F2EFE9] disabled:opacity-45 transition-colors"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[#F2EFE9]/[0.1] bg-[#101014] px-3 py-1.5 text-[13px] font-medium text-[#B8B4AC] hover:border-[#F2EFE9]/[0.22] hover:text-[#F2EFE9] disabled:opacity-45 transition-colors"
           >
             <Download className="h-3.5 w-3.5 text-[#6EE7B7]" aria-hidden="true" />
-            <span>{isExporting ? 'Выгрузка...' : 'Выгрузить в RUS/ и Rulate'}</span>
+            <span>{isExporting ? 'Выгрузка...' : 'Выгрузить в RUS/'}</span>
           </button>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setShowFolderSettings((v) => !v)}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-[#F2EFE9]/[0.08] bg-[#101014] px-2.5 py-2 text-[12px] text-[#8E8A82] hover:text-[#F2EFE9] transition-colors"
-        >
-          <FolderOpen className="h-3.5 w-3.5 text-[#D69E36]" aria-hidden="true" />
-          <span>Папки ENG / RUS</span>
-          {showFolderSettings ? (
-            <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
-          ) : (
-            <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+        <div className="flex flex-wrap items-center gap-2">
+          {translatedChapters.length > 0 && (
+            <button
+              type="button"
+              aria-expanded={isAuditSectionOpen}
+              onClick={() => setShowAuditTools((v) => !v)}
+              className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-[13px] font-medium transition-colors ${
+                isAuditSectionOpen
+                  ? 'border-[#D69E36]/50 bg-[#1B1B21] text-[#F2EFE9]'
+                  : 'border-[#F2EFE9]/[0.09] bg-[#101014] text-[#B8B4AC] hover:text-[#F2EFE9]'
+              }`}
+            >
+              <ShieldAlert className="h-3.5 w-3.5 text-[#D69E36]" aria-hidden="true" />
+              <span>Аудит перевода</span>
+              {isAuditSectionOpen ? (
+                <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
+              ) : (
+                <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+              )}
+            </button>
           )}
-        </button>
+
+          <button
+            type="button"
+            aria-expanded={showFolderSettings}
+            onClick={() => setShowFolderSettings((v) => !v)}
+            className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-[13px] font-medium transition-colors ${
+              showFolderSettings
+                ? 'border-[#D69E36]/50 bg-[#1B1B21] text-[#F2EFE9]'
+                : 'border-[#F2EFE9]/[0.09] bg-[#101014] text-[#B8B4AC] hover:text-[#F2EFE9]'
+            }`}
+          >
+            <FolderOpen className="h-3.5 w-3.5 text-[#D69E36]" aria-hidden="true" />
+            <span>Папки ENG / RUS</span>
+            {showFolderSettings ? (
+              <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
+            ) : (
+              <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+            )}
+          </button>
+        </div>
       </div>
 
-      {/* Collapsible Folder Binding Config (compatible with perevod2 ENG/RUS pairs) */}
+      {/* Collapsible Folder Binding Config — Flat Divided Section (Zero Nested Card) */}
       {showFolderSettings && (
-        <div className="rounded-xl border border-[#F2EFE9]/[0.08] bg-[#101014] p-3.5 space-y-3">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div className="pt-4 border-t border-[#F2EFE9]/[0.08] space-y-3.5">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
             <div>
               <label
                 htmlFor="folder-eng-dir"
-                className="block text-[12px] font-medium text-[#B8B4AC] mb-1"
+                className="block text-[13px] font-medium text-[#B8B4AC] mb-1.5"
               >
-                Папка исходников (`ENG/` — принимает `.txt`, `.md`, `.epub`)
+                Папка исходников (<code className="font-mono text-[#E3AE48]">ENG/</code>: .txt, .md, .epub)
               </label>
               <input
                 id="folder-eng-dir"
@@ -538,15 +572,16 @@ export function ProjectFolderDashboard({
                 value={engDirInput}
                 onChange={(e) => setEngDirInput(e.target.value)}
                 placeholder="data/novels/my-novel/ENG или E:\Projects\kod\Novel_ENG"
-                className="w-full rounded-lg border border-[#F2EFE9]/[0.1] bg-[#141418] px-3 py-1.5 font-mono text-[12px] text-[#F2EFE9] focus:border-[#D69E36] focus:outline-none"
+                className="w-full rounded-lg border border-[#F2EFE9]/[0.1] bg-[#101014] px-3 py-2 font-mono text-[13px] text-[#F2EFE9] placeholder:text-[#8E8A82] focus:border-[#D69E36] focus:outline-none"
               />
             </div>
             <div>
               <label
                 htmlFor="folder-rus-dir"
-                className="block text-[12px] font-medium text-[#B8B4AC] mb-1"
+                className="block text-[13px] font-medium text-[#B8B4AC] mb-1.5"
               >
-                Папка переводов (`RUS/` — автобэкап в `RUS_BACKUP_ORIGINAL/`)
+                Папка переводов (<code className="font-mono text-[#E3AE48]">RUS/</code>, бэкап в{' '}
+                <code className="font-mono text-[#B8B4AC]">RUS_BACKUP_ORIGINAL/</code>)
               </label>
               <input
                 id="folder-rus-dir"
@@ -554,27 +589,28 @@ export function ProjectFolderDashboard({
                 value={rusDirInput}
                 onChange={(e) => setRusDirInput(e.target.value)}
                 placeholder="data/novels/my-novel/RUS или E:\Projects\kod\Novel_RUS"
-                className="w-full rounded-lg border border-[#F2EFE9]/[0.1] bg-[#141418] px-3 py-1.5 font-mono text-[12px] text-[#F2EFE9] focus:border-[#D69E36] focus:outline-none"
+                className="w-full rounded-lg border border-[#F2EFE9]/[0.1] bg-[#101014] px-3 py-2 font-mono text-[13px] text-[#F2EFE9] placeholder:text-[#8E8A82] focus:border-[#D69E36] focus:outline-none"
               />
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-[12px] text-[#8E8A82]">
-              Совместимо с парами папок `perevod2`. Rulate-пакеты пишутся рядом в `EXPORT/`.
+          <div className="flex flex-wrap items-center justify-between gap-2.5">
+            <span className="text-[13px] text-[#8E8A82]">
+              Совместимо с парами папок <code className="font-mono text-[#B8B4AC]">perevod2</code>. Rulate-пакеты пишутся рядом в{' '}
+              <code className="font-mono text-[#B8B4AC]">EXPORT/</code>.
             </span>
             <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={() => handleSaveFolderBinding(true)}
-                className="rounded-lg border border-[#F2EFE9]/[0.1] px-2.5 py-1.5 text-[12px] text-[#8E8A82] hover:text-[#F2EFE9] transition-colors"
+                className="rounded-lg border border-[#F2EFE9]/[0.1] px-3 py-1.5 text-[13px] text-[#B8B4AC] hover:text-[#F2EFE9] transition-colors"
               >
                 По умолчанию
               </button>
               <button
                 type="button"
                 onClick={() => handleSaveFolderBinding(false)}
-                className="rounded-lg bg-[#D69E36] px-3 py-1.5 text-[12px] font-semibold text-[#11100D] hover:bg-[#E3AE48] transition-colors"
+                className="rounded-lg bg-[#D69E36] px-3.5 py-1.5 text-[13px] font-semibold text-[#11100D] hover:bg-[#E3AE48] transition-colors"
               >
                 Сохранить пути
               </button>
@@ -583,22 +619,20 @@ export function ProjectFolderDashboard({
         </div>
       )}
 
-      {/* External / Already-Translated Chapters Audit & Repair Bar */}
-      {translatedChapters.length > 0 && (
-        <div className="rounded-xl border border-[#F2EFE9]/[0.08] bg-[#101014] p-3.5 space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2.5">
+      {/* Collapsible Audit & Repair Section — Flat Divided Section (Zero Nested Card) */}
+      {isAuditSectionOpen && (
+        <div className="pt-4 border-t border-[#F2EFE9]/[0.08] space-y-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="space-y-0.5">
-              <div className="text-[13px] font-semibold text-[#F2EFE9] inline-flex items-center gap-1.5">
-                <ShieldAlert className="h-3.5 w-3.5 text-[#D69E36]" aria-hidden="true" />
-                <span>
-                  Аудит и ремонт уже переведённых глав{' '}
-                  {selectedChapterIds.length > 0
-                    ? `(выбрано ${selectedChapterIds.length})`
-                    : `(${translatedChapters.length} гл.)`}
-                </span>
+              <div className="text-sm font-semibold text-[#F2EFE9]">
+                Аудит и ремонт переведённых глав{' '}
+                {selectedChapterIds.length > 0
+                  ? `(выбрано ${selectedChapterIds.length})`
+                  : `(${translatedChapters.length} гл.)`}
               </div>
-              <p className="text-[12px] text-[#8E8A82]">
-                Проверяет внешние и старые переводы по 20 правилам QA + PROSE_GATE. Перед любыми правками создаёт неизменяемый бэкап в `RUS_BACKUP_ORIGINAL/`.
+              <p className="text-[13px] text-[#8E8A82]">
+                Проверяет переводы по 20 правилам QA и PROSE_GATE. Перед правками сохраняет бэкап в{' '}
+                <code className="font-mono text-[#B8B4AC]">RUS_BACKUP_ORIGINAL/</code>.
               </p>
             </div>
 
@@ -606,7 +640,7 @@ export function ProjectFolderDashboard({
               type="button"
               disabled={isAuditing || isRunningPipeline}
               onClick={handleAuditTranslated}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#D69E36]/45 bg-[#D69E36]/12 px-3 py-1.5 text-[13px] font-semibold text-[#E3AE48] hover:bg-[#D69E36]/20 disabled:opacity-50 transition-colors"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#D69E36]/45 bg-[#D69E36]/12 px-3.5 py-1.5 text-[13px] font-medium text-[#E3AE48] hover:bg-[#D69E36]/20 disabled:opacity-50 transition-colors"
             >
               <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{isAuditing ? 'Аудит...' : 'Проверить термины и качество'}</span>
@@ -614,21 +648,21 @@ export function ProjectFolderDashboard({
           </div>
 
           {auditSummary && (
-            <div className="flex flex-wrap items-center gap-3 rounded-lg border border-[#F2EFE9]/[0.07] bg-[#141418] px-3 py-2 text-[12px] tabular-nums">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-l-2 border-[#D69E36]/55 pl-3.5 py-1 text-[13px] tabular-nums">
               <span className="text-[#6EE7B7] font-medium">
-                Чистые (PASS): {auditSummary.passedCount}/{auditSummary.totalTranslated}
+                Чистые: {auditSummary.passedCount}/{auditSummary.totalTranslated}
               </span>
               <span className="text-[#E3AE48] font-medium">
-                Ошибки терминов/рода: {auditSummary.glossaryIssueChapterIds.length} гл.
+                Термины и род: {auditSummary.glossaryIssueChapterIds.length} гл.
               </span>
-              <span className="text-[#FBBF24] font-medium">
-                Проблемы качества/стиля: {auditSummary.qualityIssueChapterIds.length} гл.
+              <span className="text-[#B8B4AC]">
+                Качество и стиль: {auditSummary.qualityIssueChapterIds.length} гл.
               </span>
               {auditSummary.retranslateRecommendedChapterIds.length > 0 && (
-                <span className="text-[#F87171] font-medium inline-flex items-center gap-1">
+                <span className="text-[#FDA4AF] font-medium inline-flex items-center gap-1">
                   <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>
-                    Рекомендуется переперевод: {auditSummary.retranslateRecommendedChapterIds.length} гл.
+                    Переперевод: {auditSummary.retranslateRecommendedChapterIds.length} гл.
                   </span>
                 </span>
               )}
@@ -641,7 +675,7 @@ export function ProjectFolderDashboard({
               disabled={isRunningPipeline || glossaryRepairTargets.length === 0}
               onClick={() => onStartChaptersPipeline(glossaryRepairTargets, 'glossary_repair')}
               title="Не переписывает хороший текст: синхронизирует глоссарий, падежи и род персонажей"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#52C79A]/40 bg-[#52C79A]/10 px-3 py-1.5 text-[12px] font-semibold text-[#6EE7B7] hover:bg-[#52C79A]/18 disabled:opacity-45 transition-colors"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#52C79A]/40 bg-[#52C79A]/10 px-3 py-1.5 text-[13px] font-medium text-[#6EE7B7] hover:bg-[#52C79A]/18 disabled:opacity-45 transition-colors tabular-nums"
             >
               <Wrench className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Починить термины и глоссарий ({glossaryRepairTargets.length})</span>
@@ -652,7 +686,7 @@ export function ProjectFolderDashboard({
               disabled={isRunningPipeline || polishTargets.length === 0}
               onClick={() => onStartChaptersPipeline(polishTargets, 'polish_external')}
               title="Оставляет основу внешнего перевода, прогоняет Pass 2 Критик + Mechanical Gate + Pass 3 Слепой Стилист"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#D69E36]/40 bg-[#D69E36]/10 px-3 py-1.5 text-[12px] font-semibold text-[#E3AE48] hover:bg-[#D69E36]/18 disabled:opacity-45 transition-colors"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#D69E36]/40 bg-[#D69E36]/10 px-3 py-1.5 text-[13px] font-medium text-[#E3AE48] hover:bg-[#D69E36]/18 disabled:opacity-45 transition-colors tabular-nums"
             >
               <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Дошлифовать перевод ({polishTargets.length})</span>
@@ -663,7 +697,7 @@ export function ProjectFolderDashboard({
               disabled={isRunningPipeline || retranslateTargets.length === 0}
               onClick={() => onStartChaptersPipeline(retranslateTargets, 'retranslate_full')}
               title="Сохраняет старую версию в RUS_BACKUP_ORIGINAL/ и заново переводит выбранные/проблемные главы по полному 5-фазному циклу"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#F2EFE9]/[0.12] bg-[#141418] px-3 py-1.5 text-[12px] font-medium text-[#B8B4AC] hover:border-[#F87171]/50 hover:text-[#F87171] disabled:opacity-45 transition-colors"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#F2EFE9]/[0.12] bg-[#101014] px-3 py-1.5 text-[13px] font-medium text-[#B8B4AC] hover:border-[#F07587]/50 hover:text-[#FDA4AF] disabled:opacity-45 transition-colors tabular-nums"
             >
               <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Переделать с нуля ({retranslateTargets.length})</span>

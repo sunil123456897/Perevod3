@@ -170,21 +170,21 @@ export function AntigravityConfigPanel({
   return (
     <section
       aria-label="Настройка подписки Google Antigravity по стадиям"
-      className="space-y-5"
+      className="pt-5 border-t border-[#F2EFE9]/[0.08] space-y-5"
     >
       {/* 1-click Presets */}
-      <div className="space-y-2.5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="space-y-3">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h3 className="text-sm font-semibold text-[#F2EFE9] inline-flex items-center gap-1.5">
             <Sparkles className="h-3.5 w-3.5 text-[#D69E36]" aria-hidden="true" />
-            <span>Готовые пресеты подписки Antigravity (декабрь 2026)</span>
+            <span>Готовые пресеты подписки Antigravity</span>
           </h3>
-          <span className="text-[12px] text-[#6EE7B7]">
-            100% по ToS от 1 дек. 2026 · MCP + Dynamic Workflows
+          <span className="text-[13px] text-[#6EE7B7]">
+            ToS от 1 дек. 2026 · MCP и Dynamic Workflows
           </span>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           {AGY_STAGE_PRESETS.map((preset) => {
             const isSelected = activePresetId === preset.id;
             return (
@@ -192,21 +192,19 @@ export function AntigravityConfigPanel({
                 key={preset.id}
                 type="button"
                 onClick={() => applyPreset(preset.id)}
-                className={`rounded-xl border p-3 text-left transition-colors ${
+                className={`rounded-xl border p-3.5 text-left transition-colors ${
                   isSelected
                     ? 'border-[#D69E36] bg-[#D69E36]/12'
                     : 'border-[#F2EFE9]/[0.09] bg-[#101014] hover:border-[#F2EFE9]/[0.22]'
                 }`}
               >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[13px] font-semibold text-[#F2EFE9] leading-snug">
-                    {preset.title}
-                  </span>
+                <div className="text-sm font-semibold text-[#F2EFE9] leading-snug">
+                  {preset.title}
                 </div>
-                <div className="mt-1 text-[11px] font-medium text-[#E3AE48]">
+                <div className="mt-1 text-[13px] font-medium text-[#E3AE48]">
                   {preset.badge}
                 </div>
-                <p className="mt-1.5 text-[12px] text-[#8E8A82] leading-relaxed">
+                <p className="mt-1.5 text-[13px] text-[#8E8A82] leading-relaxed">
                   {preset.descriptionRus}
                 </p>
               </button>
@@ -215,35 +213,31 @@ export function AntigravityConfigPanel({
         </div>
       </div>
 
-      {/* Per-stage Model Pickers */}
-      <div className="space-y-2.5 pt-4 border-t border-[#F2EFE9]/[0.08]">
+      {/* Per-stage Model Pickers — Flat Grid (Zero Card-in-Card Nesting) */}
+      <div className="space-y-3.5 pt-5 border-t border-[#F2EFE9]/[0.08]">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h3 className="text-sm font-semibold text-[#F2EFE9]">
             Модель для каждой стадии перевода
           </h3>
-          <span className="text-[12px] text-[#8E8A82]">
+          <span className="text-[13px] text-[#8E8A82]">
             По умолчанию: чистый Gemini 4 (Hydrogen → Neon)
           </span>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-4">
           {stageRows.map((row) => (
-            <div
-              key={row.id}
-              className="rounded-lg border border-[#F2EFE9]/[0.08] bg-[#101014] p-3 space-y-1.5"
-            >
+            <div key={row.id} className="space-y-1.5">
               <label
                 htmlFor={row.id}
                 className="block text-[13px] font-medium text-[#F2EFE9]"
               >
                 {row.label}
               </label>
-              <p className="text-[12px] text-[#8E8A82]">{row.sublabel}</p>
               <select
                 id={row.id}
                 value={row.value}
                 onChange={(e) => updateStage(row.field, e.target.value)}
-                className={`w-full rounded-lg border border-[#F2EFE9]/[0.12] bg-[#141418] px-2.5 py-1.5 text-[13px] font-medium focus:border-[#D69E36] focus:outline-none ${row.accentClass}`}
+                className={`w-full rounded-lg border border-[#F2EFE9]/[0.12] bg-[#101014] px-3 py-2 text-[13px] font-medium focus:border-[#D69E36] focus:outline-none ${row.accentClass}`}
               >
                 <optgroup label="Gemini 4 (Рекомендуется)">
                   {geminiModels.map((m) => (
@@ -260,13 +254,14 @@ export function AntigravityConfigPanel({
                   ))}
                 </optgroup>
               </select>
+              <p className="text-[13px] text-[#8E8A82] leading-snug">{row.sublabel}</p>
             </div>
           ))}
         </div>
       </div>
 
       {/* Execution Strategy: Dynamic Workflow vs Sequential Agent */}
-      <div className="space-y-3 pt-4 border-t border-[#F2EFE9]/[0.08]">
+      <div className="space-y-3.5 pt-5 border-t border-[#F2EFE9]/[0.08]">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="text-sm font-semibold text-[#F2EFE9] inline-flex items-center gap-1.5">
             <Layers className="h-3.5 w-3.5 text-[#D69E36]" aria-hidden="true" />
@@ -275,7 +270,7 @@ export function AntigravityConfigPanel({
           <button
             type="button"
             onClick={handleCopyWorkflowCmd}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[#F2EFE9]/[0.12] bg-[#101014] px-2.5 py-1 text-[12px] font-medium text-[#E3AE48] hover:border-[#D69E36]/60 transition-colors"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[#F2EFE9]/[0.12] bg-[#101014] px-3 py-1.5 text-[13px] font-medium text-[#E3AE48] hover:border-[#D69E36]/60 transition-colors"
           >
             {copiedCmd ? (
               <>
@@ -291,7 +286,7 @@ export function AntigravityConfigPanel({
           </button>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <button
             type="button"
             onClick={() =>
@@ -302,17 +297,18 @@ export function AntigravityConfigPanel({
                 workflowWindowSize: prev.workflowWindowSize || 3,
               }))
             }
-            className={`rounded-xl border p-3 text-left transition-colors ${
+            className={`rounded-xl border p-3.5 text-left transition-colors ${
               execMode === 'workflow_parallel'
                 ? 'border-[#D69E36] bg-[#D69E36]/10'
                 : 'border-[#F2EFE9]/[0.08] bg-[#101014] hover:border-[#F2EFE9]/[0.2]'
             }`}
           >
-            <div className="text-[13px] font-semibold text-[#F2EFE9]">
+            <div className="text-sm font-semibold text-[#F2EFE9] tabular-nums">
               Dynamic Workflow (окнами по {windowSize} гл.)
             </div>
-            <p className="mt-1 text-[12px] text-[#8E8A82] leading-relaxed">
-              Сначала Arc Pre-Scout фиксирует единый глоссарий, затем окна глав переводятся параллельно с субагентом blind-stylist.
+            <p className="mt-1 text-[13px] text-[#8E8A82] leading-relaxed">
+              Сначала Arc Pre-Scout фиксирует единый глоссарий, затем окна глав переводятся параллельно с субагентом{' '}
+              <code className="font-mono text-[#B8B4AC]">blind-stylist</code>.
             </p>
           </button>
 
@@ -325,24 +321,24 @@ export function AntigravityConfigPanel({
                 agyExecutionMode: 'sequential_agent',
               }))
             }
-            className={`rounded-xl border p-3 text-left transition-colors ${
+            className={`rounded-xl border p-3.5 text-left transition-colors ${
               execMode === 'sequential_agent'
                 ? 'border-[#D69E36] bg-[#D69E36]/10'
                 : 'border-[#F2EFE9]/[0.08] bg-[#101014] hover:border-[#F2EFE9]/[0.2]'
             }`}
           >
-            <div className="text-[13px] font-semibold text-[#F2EFE9]">
+            <div className="text-sm font-semibold text-[#F2EFE9]">
               Последовательный агент (по 1 главе)
             </div>
-            <p className="mt-1 text-[12px] text-[#8E8A82] leading-relaxed">
+            <p className="mt-1 text-[13px] text-[#8E8A82] leading-relaxed">
               Максимальная связность DelTA-памяти от главы к главе и щадящий расход 5-часовой квоты.
             </p>
           </button>
         </div>
 
         {execMode === 'workflow_parallel' && (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#F2EFE9]/[0.07] bg-[#101014] px-3.5 py-2.5">
-            <label htmlFor="agy-window-size" className="text-[12px] text-[#B8B4AC]">
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+            <label htmlFor="agy-window-size" className="text-[13px] text-[#B8B4AC]">
               Размер параллельного окна в Dynamic Workflow (рекомендуется 3):
             </label>
             <select
@@ -355,7 +351,7 @@ export function AntigravityConfigPanel({
                   workflowWindowSize: Number(e.target.value),
                 }))
               }
-              className="rounded-lg border border-[#F2EFE9]/[0.12] bg-[#141418] px-2.5 py-1 text-[13px] font-semibold text-[#E3AE48] tabular-nums focus:border-[#D69E36] focus:outline-none"
+              className="rounded-lg border border-[#F2EFE9]/[0.12] bg-[#101014] px-3 py-1.5 text-[13px] font-semibold text-[#E3AE48] tabular-nums focus:border-[#D69E36] focus:outline-none"
             >
               {[1, 2, 3, 4, 5].map((n) => (
                 <option key={n} value={n} className="bg-[#141418] text-[#F2EFE9]">
